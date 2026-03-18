@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pexip Microsoft Teams Journey</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1a1a1a; background: #fff; padding: 2rem; max-width: 680px; }
+    .heading { font-size: 22px; font-weight: 500; margin-bottom: 2rem; }
+    .slider-block { margin-bottom: 1.5rem; }
+    .slider-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .axis-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+    .zone-pill { font-size: 12px; font-weight: 500; color: #0c6fcd; background: #e6f1fb; padding: 3px 10px; border-radius: 6px; }
+    input[type=range] { width: 100%; height: 4px; accent-color: #0c6fcd; cursor: pointer; }
+    .slider-ends { display: flex; justify-content: space-between; margin-top: 6px; }
+    .slider-end { font-size: 12px; color: #666; max-width: 40%; line-height: 1.4; }
+    .slider-end.right { text-align: right; }
+    .result-card { margin-top: 2rem; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1.25rem 1.5rem; }
+    .result-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #888; margin-bottom: 10px; }
+    .product-name { font-size: 15px; font-weight: 500; color: #1a1a1a; }
+    .product-desc { font-size: 13px; color: #555; line-height: 1.5; margin-top: 2px; }
+    .product-divider { height: 1px; background: #f0f0f0; margin: 12px 0; }
+    .cta-row { margin-top: 14px; }
+    .btn { display: inline-block; font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 6px; text-decoration: none; cursor: pointer; border: none; }
+    .btn-primary { background: #0c6fcd; color: #fff; }
+    .btn-talk { background: #f0f0f0; color: #1a1a1a; }
+  </style>
+</head>
+<body>
+  <p class="heading">Where are you on your Microsoft Teams journey?</p>
+  <div class="slider-block">
+    <div class="slider-label-row">
+      <span class="axis-label">Meetings</span>
+      <span class="zone-pill" id="mtg-zone"></span>
+    </div>
+    <input type="range" min="0" max="2" step="1" value="1" id="mtg-slider" oninput="update()">
+    <div class="slider-ends">
+      <span class="slider-end">Haven't standardized on Teams meetings</span>
+      <span class="slider-end right">Fully standardized on Teams meetings</span>
+    </div>
+  </div>
+  <div class="slider-block">
+    <div class="slider-label-row">
+      <span class="axis-label">Rooms</span>
+      <span class="zone-pill" id="rooms-zone"></span>
+    </div>
+    <input type="range" min="0" max="2" step="1" value="1" id="rooms-slider" oninput="update()">
+    <div class="slider-ends">
+      <span class="slider-end">All SIP/H.323 rooms</span>
+      <span class="slider-end right">All Teams Rooms</span>
+    </div>
+  </div>
+  <div class="result-card">
+    <p class="result-tag">Recommended for you</p>
+    <div id="result-products"></div>
+    <div class="cta-row" id="cta-row"></div>
+  </div>
+  <script>
+    const MTG_LABELS = ["Haven't standardized on Teams meetings","Mix of Teams + other meetings","Fully standardized on Teams meetings"];
+    const ROOMS_LABELS = ["All SIP/H.323 rooms","Mix of room types","All Teams Rooms"];
+    const URL_SIP = "/connect-sip-h323";
+    const URL_TEAMS = "/connect-teams-rooms";
+    const URL_CONTACT = "/contact";
+    const SCENARIOS = {
+      "0,0":{multi:false,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Bring your existing SIP and H.323 rooms into any meeting — no hardware swap required.",url:URL_SIP}]},
+      "0,1":{multi:true,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Keep your SIP/H.323 rooms connected while you transition to Teams Rooms hardware.",url:URL_SIP},{name:"Pexip Connect for Teams Rooms",desc:"Native one-touch join for your Teams Rooms devices, with full interoperability across platforms.",url:URL_TEAMS}]},
+      "0,2":{multi:false,products:[{name:"Pexip Connect for Teams Rooms",desc:"Native one-touch join and seamless interoperability for fully standardized Teams Rooms environments.",url:URL_TEAMS}]},
+      "1,0":{multi:false,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Endpoint registration, CVI, and One-Touch Join — connect your SIP/H.323 rooms to Teams and any other platform.",url:URL_SIP}]},
+      "1,1":{multi:true,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Endpoint registration, CVI, and One-Touch Join for your existing SIP/H.323 rooms.",url:URL_SIP},{name:"Pexip Connect for Teams Rooms",desc:"Native Teams Rooms interoperability as you standardize your room hardware.",url:URL_TEAMS}]},
+      "1,2":{multi:false,products:[{name:"Pexip Connect for Teams Rooms",desc:"Native one-touch join and full interoperability for Teams Rooms, across all your meeting platforms.",url:URL_TEAMS}]},
+      "2,0":{multi:false,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Endpoint registration, CVI, and One-Touch Join — bring your SIP/H.323 rooms fully into your Teams environment.",url:URL_SIP}]},
+      "2,1":{multi:true,products:[{name:"Pexip Connect for SIP/H.323 Rooms",desc:"Endpoint registration, CVI, and One-Touch Join for your SIP/H.323 rooms.",url:URL_SIP},{name:"Pexip Connect for Teams Rooms",desc:"Native Teams Rooms interoperability for the rooms already on Teams hardware.",url:URL_TEAMS}]},
+      "2,2":{multi:false,products:[{name:"Pexip Connect for Teams Rooms",desc:"You're fully on Teams — get the most out of it with native one-touch join and cross-platform interoperability.",url:URL_TEAMS}]}
+    };
+    function update() {
+      const m = parseInt(document.getElementById('mtg-slider').value);
+      const r = parseInt(document.getElementById('rooms-slider').value);
+      document.getElementById('mtg-zone').textContent = MTG_LABELS[m];
+      document.getElementById('rooms-zone').textContent = ROOMS_LABELS[r];
+      const s = SCENARIOS[m+","+r];
+      let html = '';
+      s.products.forEach((p,i) => {
+        if(i>0) html += '<div class="product-divider"></div>';
+        html += '<div class="product-row"><div class="product-name">'+p.name+'</div><div class="product-desc">'+p.desc+'</div></div>';
+      });
+      document.getElementById('result-products').innerHTML = html;
+      document.getElementById('cta-row').innerHTML = s.multi
+        ? '<a href="'+URL_CONTACT+'" class="btn btn-talk">Talk to us</a>'
+        : '<a href="'+s.products[0].url+'" class="btn btn-primary">Learn more</a>';
+    }
+    update();
+  </script>
+</body>
+</html>
